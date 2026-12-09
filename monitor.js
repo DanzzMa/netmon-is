@@ -6,13 +6,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const CFG = {
-  targets: [ // ganti host ke IP yang merespons ping (resolver/gateway ISP kamu)
-    { name: 'Biznet',      host: '202.155.0.10' },
-    { name: 'Telkomsel',   host: '202.134.1.10' },
-    { name: 'Indosat',     host: '202.152.0.10' },
-    { name: 'XL',          host: '112.215.36.5' },
-    { name: 'First Media', host: '202.93.32.10' },
-    { name: 'MyRepublic',  host: '103.58.148.10' },
+  targets: [ // ganti host ke IP yang merespons ping dari VPS kamu
+    { name: 'Biznet',      host: '203.142.82.222' },
+    { name: 'Telkom/IndiHome', host: '36.86.63.185' },
+    { name: 'Indosat',     host: '202.152.165.36' },
+    { name: 'XL',          host: '119.110.87.1' },
+    { name: 'First Media', host: '202.93.40.174' },
+    { name: 'MyRepublic',  host: '66.96.232.162' },
   ],
   intervalMs: Number(process.env.REPORT_INTERVAL_MS || 60_000), // 10000 for 10s live; 60000 default (sane for ping)
   keep: 1440,
