@@ -4,7 +4,7 @@ Ping monitor ISP → 1 Discord embed (live PATCH, message-id persist).
 
 ## Install (VPS)
 ```bash
-git clone https://github.com/<OWNER>/<REPO>.git /opt/netmon
+git clone https://github.com/DanzzMa/netmon-is.git /opt/netmon
 cd /opt/netmon
 nano monitor.js   # edit CFG.targets[].host = IP yang reply ping dari VPS ini
 DISCORD_WEBHOOK_URL='https://discord.com/api/webhooks/XXX/YYY' REPORT_INTERVAL_MS=10000 \
@@ -14,7 +14,7 @@ pm2 save
 
 Tanpa root:
 ```bash
-git clone https://github.com/<OWNER>/<REPO>.git ~/netmon
+git clone https://github.com/DanzzMa/netmon-is.git ~/netmon
 cd ~/netmon && nano monitor.js
 DISCORD_WEBHOOK_URL='...' REPORT_INTERVAL_MS=10000 nohup node monitor.js --loop > netmon.log 2>&1 &
 ```
