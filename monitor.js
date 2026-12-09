@@ -56,7 +56,7 @@ function downsample(series, buckets) {
   return out;
 }
 
-function chartUrl(data) {
+async function chartUrl(data) {
   const all = Object.values(data).flatMap((s) => s.map((x) => x.t));
   const t0 = all.length ? Math.min(...all) : Math.floor(Date.now() / 1000);
   const colors = ['#4da3ff', '#e0533d', '#f2c744', '#54d17a', '#b06ef2', '#00c2c7'];
@@ -65,22 +65,33 @@ function chartUrl(data) {
     data: downsample(data[tr.name] || [], 144).map(([t, ms]) => ({ x: +((t - t0) / 60000).toFixed(0), y: ms })),
     borderColor: colors[i % colors.length], pointRadius: 0, borderWidth: 2, spanGaps: false,
   }));
-  const cfg = { type: 'line', data: { datasets }, options: {
+  const chart = { type: 'line', data: { datasets }, options: {
     scales: { x: { type: 'linear', title: { display: true, text: 'menit sejak awal' } }, y: { title: { display: true, text: 'ms' }, beginAtZero: true } },
     plugins: { legend: { position: 'bottom' } },
   } };
-  return 'https://quickchart.io/chart?w=900&h=340&backgroundColor=white&c=' + encodeURIComponent(JSON.stringify(cfg));
+  try {
+    const r = await fetch('https://quickchart.io/chart/create', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ chart, backgroundColor: 'white', width: 900, height: 340, format: 'png' }),
+    });
+    const j = await r.json();
+    if (j && j.url) return j.url;
+  } catch {}
+  return null; // ponytail: skip image if chart service fails
 }
 
-function buildReport(data) {
+async function buildReport(data) {
   const rows = CFG.targets.map((tr) => {
     const s = stats(data[tr.name] || []);
     const lat = s.avg == null ? '—' : `${s.avg}ms / ${s.peak}ms`;
     return `${dot(s.stable)} **${tr.name}** · ${lat} · ${s.loss}% loss · ${s.stable}% stable`;
   });
   const d = new Date().toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'medium' });
-  return { embeds: [{ title: 'Ringkasan Jaringan', description: rows.join('\n'), color: 0x2b2d31,
-    image: { url: chartUrl(data) }, footer: { text: `update ${d} · stable=reply<${CFG.stableMs}ms · 🟢≥99% 🟡≥95% 🔴<95%` } }] };
+  const embed = { title: 'Ringkasan Jaringan', description: rows.join('\n'), color: 0x2b2d31,
+    footer: { text: `update ${d} · stable=reply<${CFG.stableMs}ms · 🟢≥99% 🟡≥95% 🔴<95%` } };
+  const url = await chartUrl(data);
+  if (url) embed.image = { url };
+  return { embeds: [embed] };
 }
 
 async function upsertReport(payload) {
@@ -119,8 +130,8 @@ async function sample() {
 }
 
 (async () => {
-  if (process.argv.includes('--report')) return console.log(JSON.stringify(buildReport(loadJson(CFG.dataFile, {})), null, 2));
-  const once = async () => { const data = await sample(); await upsertReport(buildReport(data)); };
+  if (process.argv.includes('--report')) return console.log(JSON.stringify(await buildReport(loadJson(CFG.dataFile, {})), null, 2));
+  const once = async () => { const data = await sample(); await upsertReport(await buildReport(data)); };
   await once();
   if (!process.argv.includes('--loop')) return process.exit(0);
   let busy = false;
